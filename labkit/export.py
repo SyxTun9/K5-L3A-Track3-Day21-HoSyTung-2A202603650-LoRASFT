@@ -62,10 +62,24 @@ def fetch_converter(dest: Path | None = None) -> Path:
 
 
 def fetch_binaries() -> dict:
-    """Linux/Colab: download the prebuilt CPU build of the pinned tag (no compile)."""
-    if platform.system() != "Linux":
-        raise RuntimeError("on macOS: `brew install llama.cpp` (ships llama-quantize and llama-server)")
+    """Linux/Colab/Windows: download the prebuilt build of the pinned tag (no compile)."""
+    sys_name = platform.system()
     dest = ROOT / ".llama-bin"
+    if sys_name == "Windows":
+        if not list(dest.rglob("llama-server.exe")):
+            import zipfile
+            dest.mkdir(exist_ok=True)
+            url = (f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_TAG}/"
+                   f"llama-{LLAMA_TAG}-bin-win-cpu-x64.zip")
+            zf = dest / "llama.zip"
+            print(f"downloading {url}")
+            urllib.request.urlretrieve(url, zf)
+            with zipfile.ZipFile(zf) as z:
+                z.extractall(dest)
+        exe = {p.name: str(p) for p in dest.rglob("llama-*.exe") if p.is_file()}
+        return {"quantize": exe.get("llama-quantize.exe"), "server": exe.get("llama-server.exe")}
+    if sys_name != "Linux":
+        raise RuntimeError("on macOS: `brew install llama.cpp` (ships llama-quantize and llama-server)")
     if not list(dest.rglob("llama-server")):
         dest.mkdir(exist_ok=True)
         # GPU box (Colab T4): the CUDA build, so -ngl 99 serves on the GPU; otherwise the CPU build.

@@ -156,8 +156,25 @@ def train(cfg: Config) -> dict:
         report_to=[], seed=cfg.seed, bf16=dev.precision == "bf16", fp16=dev.precision == "fp16",
         use_cpu=dev.device == "cpu", remove_unused_columns=False, dataloader_pin_memory=False,
     )
-    trainer = Trainer(model=model, args=args, train_dataset=ds, data_collator=Collator(tok.pad_token_id),
-                      callbacks=[Log()])
+    class MaskedLossTrainer(Trainer):
+        """Compute lm_head + cross-entropy only on supervised tokens (labels != -100) to save ~1.5GB VRAM."""
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+            labels = inputs.pop("labels")
+            base = model.get_base_model() if hasattr(model, "get_base_model") else model
+            out = base.model(**inputs, use_cache=False)
+            shift_h = out.last_hidden_state[:, :-1, :]
+            shift_l = labels[:, 1:]
+            mask = shift_l != IGNORE
+            active_logits = base.lm_head(shift_h[mask]).float()
+            active_labels = shift_l[mask]
+            if num_items_in_batch is not None:
+                loss = torch.nn.functional.cross_entropy(active_logits, active_labels, reduction="sum") / num_items_in_batch
+            else:
+                loss = torch.nn.functional.cross_entropy(active_logits, active_labels, reduction="mean")
+            return (loss, out) if return_outputs else loss
+
+    trainer = MaskedLossTrainer(model=model, args=args, train_dataset=ds, data_collator=Collator(tok.pad_token_id),
+                                callbacks=[Log()])
     t0 = time.time()
     trainer.train()
     wall = time.time() - t0
