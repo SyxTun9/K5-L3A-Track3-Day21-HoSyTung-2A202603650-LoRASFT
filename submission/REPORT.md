@@ -3,7 +3,7 @@
 Nhóm: Hồ Sỹ Tùng (cá nhân) · Máy: Windows, NVIDIA GeForce RTX 3050 Laptop GPU (4GB VRAM, bf16) · Adapter: live do cá nhân train (`adapters/n21-lora`)
 Đường: LogiX (mặc định) · Model: `Qwen/Qwen3-0.6B`
 Repo: `K5-L3A-Track3-Day21-HoSyTung-2A202603650-LoRASFT` · Thành viên và đóng góp: xem `TEAM.md`
-Link adapter / GGUF: sẽ cập nhật link Google Drive / Hugging Face sau khi upload · Công cụ AI đã dùng: Antigravity (hỗ trợ chạy pipeline, tối ưu VRAM cho RTX 3050 4GB và tổng hợp báo cáo)
+Link adapter / GGUF: [Google Drive](https://drive.google.com/drive/folders/1sjWbOVfttbL7a8J2E6ysFZHkg4ix25a_?usp=sharing) / Hugging Face sau khi upload · Công cụ AI đã dùng: Antigravity (hỗ trợ chạy pipeline, tối ưu VRAM cho RTX 3050 4GB và tổng hợp báo cáo)
 
 ## 1 · Mask audit
 Ở chế độ `decision`, loss chỉ được tính trên đúng 37/1194 token (3.1%) là quyết định gọi tool cuối cùng (`<tool_call>…</tool_call><|im_end|>`). Toàn bộ system prompt, câu hỏi người dùng, các lượt trước đó, khối `<think></think>` và đặc biệt là `<tool_response>` đều bị loại (`labels = -100`) vì tool result là phản hồi của môi trường chứ không phải lời của model; train lên nó sẽ dạy model tự bịa observation. Ngoài ra, prompt lúc inference được kiểm chứng là prefix chính xác của text training (`True`).
